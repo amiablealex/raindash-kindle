@@ -38,8 +38,9 @@ Rotation and the y-axis scale are set at the top of `render.py`.
 
 ## Kindle (Kindle Touch, jailbroken, with KUAL)
 
-1. Set `IMAGE_URL` in `kindle/raindash/config.sh` (normally `http://<server>/kindle.png`).
-2. Copy `kindle/raindash` to `extensions/raindash` on the Kindle.
+1. Download the zip from [Releases](https://github.com/amiablealex/raindash-kindle/releases), unzip it, and set
+   `IMAGE_URL` in `raindash/config.sh` (normally `http://<server>/kindle.png`).
+2. Copy the `raindash` folder into `extensions/` on the Kindle.
 3. KUAL → Rain Dash → **Start dashboard**. Use **Stop dashboard** to stop it.
 
 **On battery** it sleeps between updates, with Wi-Fi off. Touch doesn't work while it's asleep. Press the power
