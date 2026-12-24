@@ -1,5 +1,6 @@
 # /etc/nginx/sites-available/raindash
-# Plain HTTP on purpose: the Kindle can't do modern TLS. It only serves PNGs.
+# Plain HTTP on purpose: the Kindle can't do modern TLS. It only serves the charts
+# and kindle.sleep (how long the Kindle should sleep before its next update).
 
 # One line per Kindle fetch: time, IP, battery %, charging (1/0), script version, status
 log_format raindash_heartbeat '$time_iso8601 $remote_addr bat=$arg_bat chg=$arg_chg v=$arg_v $status';
@@ -17,5 +18,6 @@ server {
         add_header Cache-Control "no-cache";
     }
     location ~ ^/rain-[a-z]+\.png$ { add_header Cache-Control "no-cache"; }
+    location = /kindle.sleep { add_header Cache-Control "no-cache"; }
     location / { return 404; }
 }

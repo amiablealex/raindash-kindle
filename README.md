@@ -29,6 +29,11 @@ coordinates stay off GitHub. One location is marked `"kindle"`, and that one is 
 Each time the Kindle fetches `kindle.png`, it adds its battery level to the request.
 nginx logs these requests to `/var/log/raindash/heartbeat.log`, which shows whether the Kindle is alive.
 The next render draws the battery level on the chart, with a warning below 20%.
+
+The same script writes `kindle.sleep`: how many seconds a Kindle on battery should sleep before its next update.
+The default is every 30 minutes from 06:00 to 22:00, and nothing overnight. Change it with `kindle_every` and
+`kindle_hours` in `locations.json`; the Kindle picks it up at its next update.
+
 Rotation and the y-axis scale are set at the top of `render.py`.
 
 ## Kindle (Kindle Touch, jailbroken, with KUAL)
@@ -36,5 +41,14 @@ Rotation and the y-axis scale are set at the top of `render.py`.
 1. Set `IMAGE_URL` in `kindle/raindash/config.sh` (normally `http://<server>/kindle.png`).
 2. Copy `kindle/raindash` to `extensions/raindash` on the Kindle.
 3. KUAL → Rain Dash → **Start dashboard**. Use **Stop dashboard** to stop it.
+
+**On battery** it sleeps between updates, with Wi-Fi off. Touch doesn't work while it's asleep. Press the power
+button once to wake it: it refreshes the chart and stays awake for 2 minutes, long enough to press Home and open KUAL.
+At 5% it shows "Please charge me" and stops updating until it's plugged in.
+**On a cable** it stays awake and refreshes every `REFRESH_MIN` minutes (in `config.sh`).
+
+`log.txt` in the extension folder records every update and sleep, with the battery charge before and after.
+Tested on a Kindle Touch (B011) with firmware 5.3.7.3.
+There it used about 4% of the battery a day, so expect roughly three weeks per charge from a battery in fair condition.
 
 The scripts must have LF line endings. `.gitattributes` handles this when you clone with git.

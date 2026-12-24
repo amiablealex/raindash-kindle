@@ -8,7 +8,8 @@ rotates it to the Kindle Touch's native 600x800 portrait framebuffer and writes
 an 8-bit greyscale PNG called rain-<slug>.png.
 
 It also writes kindle.png: the chart for the Kindle's location, plus the
-Kindle's battery level, read from the last heartbeat in the nginx log.
+Kindle's battery level, read from the last heartbeat in the nginx log. Next to it,
+kindle.sleep holds the number of seconds the Kindle should sleep before its next update.
 
     python3 render.py /var/www/raindash
     python3 render.py . --demo               # synthetic data, no network
@@ -34,6 +35,8 @@ LOCATIONS = {                    # slug: (display name, lat, lon)
     "basingstoke": ("Basingstoke", 51.27, -1.09),
 }
 KINDLE = "basingstoke"           # which location kindle.png shows
+KINDLE_EVERY = 30                # minutes between Kindle updates on battery...
+KINDLE_HOURS = (6, 22)           # ...between these hours. It sleeps through the night.
 
 HEARTBEAT = "/var/log/raindash/heartbeat.log"   # written by nginx on each Kindle fetch
 LOW_BATTERY = 20                 # % - below this (and not charging) show a warning
@@ -107,7 +110,7 @@ def window(pts, now):
 
 
 def load_config():
-    global KINDLE
+    global KINDLE, KINDLE_EVERY, KINDLE_HOURS
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locations.json")
     if os.path.exists(path):
         with open(path) as f:
@@ -115,6 +118,20 @@ def load_config():
         LOCATIONS.clear()
         LOCATIONS.update({k: tuple(v) for k, v in cfg["locations"].items()})
         KINDLE = cfg.get("kindle", KINDLE)
+        KINDLE_EVERY = cfg.get("kindle_every", KINDLE_EVERY)
+        KINDLE_HOURS = tuple(cfg.get("kindle_hours", KINDLE_HOURS))
+
+
+def sleep_seconds(now):
+    """How long the Kindle should sleep if it asks now. The server decides because
+    the Kindle's own clock can't be trusted."""
+    start, stop = KINDLE_HOURS
+    if start <= now.hour < stop:
+        return KINDLE_EVERY * 60
+    wake = now.replace(hour=start, minute=0, second=0, microsecond=0)
+    if now.hour >= stop:
+        wake += timedelta(days=1)
+    return max(300, int(wake.timestamp() - now.timestamp()))
 
 
 def battery(now, path):
@@ -309,6 +326,10 @@ def main():
     a = ap.parse_args()
     load_config()
     failed = False
+    tmp = os.path.join(a.outdir, "kindle.sleep.tmp")
+    with open(tmp, "w") as f:
+        f.write(f"{sleep_seconds(datetime.now(ZoneInfo(TZ)))}\n")
+    os.replace(tmp, os.path.join(a.outdir, "kindle.sleep"))
     for slug, (place, lat, lon) in LOCATIONS.items():
         now = datetime.now(ZoneInfo(TZ))
         try:
